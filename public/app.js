@@ -906,6 +906,21 @@ function spreadTownHallTunnels(feature) {
   return {...feature, geometry: {...feature.geometry, coordinates: displaced}};
 }
 
+function spaceWesternGold(feature) {
+  // From Granville to Strathfield T1 runs a few metres north of T2 and T3, too
+  // close to tell apart until zoomed in. Draw it one lane further north. The
+  // features here run west to east, so north is a negative slot.
+  const {properties: p, geometry} = feature;
+  if (!p.shared_gold || p.lane !== 0 || p.slot !== 0 || geometry.type !== "LineString") return feature;
+  const west = geometry.coordinates[0][0];
+  const east = geometry.coordinates[geometry.coordinates.length - 1][0];
+  if (west < 151.0188 || east > 151.0926) return feature;
+  // T2 is alone as far as Lidcombe. After that T2 and T3 are half a lane either side.
+  // The name keeps its own place in the row, clear of T2 and T3.
+  const place = west < 151.0564 ? {slot: -1, name_slot: 0.5} : {slot: -1.5, name_slot: 0};
+  return {...feature, properties: {...p, ...place}};
+}
+
 function smoothServiceJoins(features) {
   const junctions = new Map();
   const ramps = new Map();
@@ -1011,16 +1026,21 @@ function smoothServiceJoins(features) {
   });
 }
 
+function strokeWidth(casing = 0) {
+  return ["interpolate", ["linear"], ["zoom"],
+    8, 1.6 + casing, 10, 2 + casing, 12, 2.7 + casing, 14, 3.4 + casing, 16, 4.2 + casing, 18, 5 + casing];
+}
+
 function offsetExpr() {
   // Centre-to-centre gap stays just wider than the stroke, at every zoom.
   return [
     "interpolate", ["linear"], ["zoom"],
     8, ["*", ["to-number", ["get", "slot"], 0], 1.8],
-    10, ["*", ["to-number", ["get", "slot"], 0], 2.2],
-    12, ["*", ["to-number", ["get", "slot"], 0], 2.8],
-    14, ["*", ["to-number", ["get", "slot"], 0], 3.6],
-    16, ["*", ["to-number", ["get", "slot"], 0], 4.4],
-    18, ["*", ["to-number", ["get", "slot"], 0], 5.2],
+    10, ["*", ["to-number", ["get", "slot"], 0], 2.3],
+    12, ["*", ["to-number", ["get", "slot"], 0], 3.1],
+    14, ["*", ["to-number", ["get", "slot"], 0], 3.9],
+    16, ["*", ["to-number", ["get", "slot"], 0], 4.8],
+    18, ["*", ["to-number", ["get", "slot"], 0], 5.7],
   ];
 }
 
@@ -1049,6 +1069,13 @@ function serviceColour() {
   if (!preferred.length) return ["get", "color"];
   return ["case", ["==", ["get", "shared_gold"], true], "#F99D1C",
     ...preferred.flatMap(({code, color}) => [hasService(code), color]), ["get", "color"]];
+}
+
+// A shared stroke takes the first name in the list that is switched on.
+function lineNameExpr() {
+  const codes = ORDER.filter((code) => state.lines.has(code));
+  if (!codes.length) return "";
+  return ["case", ...codes.flatMap((code) => [hasService(code), code]), ""];
 }
 
 function lineOpacity() {
@@ -1404,6 +1431,12 @@ function applyMap() {
     map.setPaintProperty(id, "line-offset", offset);
     if (id !== "lines-casing") map.setPaintProperty(id, "line-color", serviceColour());
   }
+  if (map.getLayer("lines-name")) {
+    map.setFilter("lines-name", filter);
+    map.setLayoutProperty("lines-name", "text-field", lineNameExpr());
+    map.setPaintProperty("lines-name", "text-halo-color", serviceColour());
+    map.setPaintProperty("lines-name", "text-opacity", opacity);
+  }
   const data = trainCollection();
   if (map.getSource("trains")) map.getSource("trains").setData(data);
   const light = onLightMap();
@@ -1510,7 +1543,7 @@ function addLayers() {
     layout,
     paint: {
       "line-color": "#070b10",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.8, 12, 2.7, 16, 3.9, 18, 4.6],
+      "line-width": strokeWidth(0.4),
       "line-opacity": 0.8,
       "line-offset": offsetExpr(),
     },
@@ -1522,7 +1555,7 @@ function addLayers() {
     layout,
     paint: {
       "line-color": ["get", "color"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.6, 12, 2.4, 16, 3.4, 18, 4.0],
+      "line-width": strokeWidth(),
       "line-opacity": 1,
       "line-offset": offsetExpr(),
     },
@@ -1535,7 +1568,7 @@ function addLayers() {
     layout,
     paint: {
       "line-color": ["get", "color"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.6, 12, 2.4, 16, 3.4, 18, 4.0],
+      "line-width": strokeWidth(),
       "line-opacity": 1,
       "line-offset": offsetExpr(),
       "line-dasharray": [2, 1.6],
@@ -1551,6 +1584,30 @@ function addLayers() {
     }
   }
 
+  map.addLayer({
+    id: "lines-name",
+    type: "symbol",
+    source: "lines",
+    minzoom: 11,
+    layout: {
+      "symbol-placement": "line",
+      "symbol-spacing": 320,
+      "text-field": lineNameExpr(),
+      "text-font": labelFont(),
+      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 15, 13],
+      "text-rotation-alignment": "viewport",
+      // Lines side by side have their names in a row, not on top of each other.
+      "text-offset": ["interpolate", ["linear"], ["to-number", ["coalesce", ["get", "name_slot"], ["get", "slot"]], 0],
+        -1, ["literal", [-2.8, 0]], -0.5, ["literal", [-1.9, 0]], 0, ["literal", [0, 0]],
+        0.5, ["literal", [1.9, 0]], 1, ["literal", [2.8, 0]]],
+      "text-padding": 2,
+    },
+    paint: {
+      "text-color": "#ffffff",
+      "text-halo-color": ["get", "color"],
+      "text-halo-width": 3,
+    },
+  });
   ensureTrainArrow();
   map.addLayer({
     id: "trains-dot",
@@ -1624,7 +1681,9 @@ function addLayers() {
     type: "symbol",
     source: "trains",
     minzoom: 13,
-    filter: ["==", ["get", "scheduled"], 1],
+    // Metro and light rail send a long trip code in place of a run number.
+    filter: ["all", ["==", ["get", "scheduled"], 1],
+      ["!", ["in", ["get", "fleet"], ["literal", ["metro", "lightrail"]]]]],
     layout: {
       "text-field": ["get", "run"],
       "text-font": labelFont(),
@@ -1967,7 +2026,7 @@ async function main() {
         const {display_slot: slot} = feature.properties;
         return Number.isFinite(slot) ? {...feature, properties: {...feature.properties, slot}} : feature;
       });
-      lineFeatures = smoothServiceJoins(packed.map(spreadTownHallTunnels));
+      lineFeatures = smoothServiceJoins(packed.map(spreadTownHallTunnels).map(spaceWesternGold));
       break;
     }
   }
