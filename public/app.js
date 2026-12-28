@@ -1013,7 +1013,7 @@ function smoothServiceJoins(features) {
 
 function strokeWidth(casing = 0) {
   return ["interpolate", ["linear"], ["zoom"],
-    8, 1.6 + casing, 10, 2 + casing, 12, 3 + casing, 14, 4 + casing, 16, 5 + casing, 18, 6 + casing];
+    8, 1.6 + casing, 10, 2 + casing, 12, 2.7 + casing, 14, 3.4 + casing, 16, 4.2 + casing, 18, 5 + casing];
 }
 
 function offsetExpr() {
@@ -1022,10 +1022,10 @@ function offsetExpr() {
     "interpolate", ["linear"], ["zoom"],
     8, ["*", ["to-number", ["get", "slot"], 0], 1.8],
     10, ["*", ["to-number", ["get", "slot"], 0], 2.3],
-    12, ["*", ["to-number", ["get", "slot"], 0], 3.4],
-    14, ["*", ["to-number", ["get", "slot"], 0], 4.4],
-    16, ["*", ["to-number", ["get", "slot"], 0], 5.5],
-    18, ["*", ["to-number", ["get", "slot"], 0], 6.6],
+    12, ["*", ["to-number", ["get", "slot"], 0], 3.1],
+    14, ["*", ["to-number", ["get", "slot"], 0], 3.9],
+    16, ["*", ["to-number", ["get", "slot"], 0], 4.8],
+    18, ["*", ["to-number", ["get", "slot"], 0], 5.7],
   ];
 }
 
