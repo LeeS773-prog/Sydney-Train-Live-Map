@@ -1666,7 +1666,9 @@ function addLayers() {
     type: "symbol",
     source: "trains",
     minzoom: 13,
-    filter: ["==", ["get", "scheduled"], 1],
+    // Metro and light rail send a long trip code in place of a run number.
+    filter: ["all", ["==", ["get", "scheduled"], 1],
+      ["!", ["in", ["get", "fleet"], ["literal", ["metro", "lightrail"]]]]],
     layout: {
       "text-field": ["get", "run"],
       "text-font": labelFont(),
