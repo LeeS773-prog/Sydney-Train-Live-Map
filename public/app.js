@@ -906,6 +906,21 @@ function spreadTownHallTunnels(feature) {
   return {...feature, geometry: {...feature.geometry, coordinates: displaced}};
 }
 
+function spaceWesternGold(feature) {
+  // From Granville to Strathfield T1 runs a few metres north of T2 and T3, too
+  // close to tell apart until zoomed in. Draw it one lane further north. The
+  // features here run west to east, so north is a negative slot.
+  const {properties: p, geometry} = feature;
+  if (!p.shared_gold || p.lane !== 0 || p.slot !== 0 || geometry.type !== "LineString") return feature;
+  const west = geometry.coordinates[0][0];
+  const east = geometry.coordinates[geometry.coordinates.length - 1][0];
+  if (west < 151.0188 || east > 151.0926) return feature;
+  // T2 is alone as far as Lidcombe. After that T2 and T3 are half a lane either side.
+  // The name keeps its own place in the row, clear of T2 and T3.
+  const place = west < 151.0564 ? {slot: -1, name_slot: 0.5} : {slot: -1.5, name_slot: 0};
+  return {...feature, properties: {...p, ...place}};
+}
+
 function smoothServiceJoins(features) {
   const junctions = new Map();
   const ramps = new Map();
@@ -1582,7 +1597,7 @@ function addLayers() {
       "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 15, 13],
       "text-rotation-alignment": "viewport",
       // Lines side by side have their names in a row, not on top of each other.
-      "text-offset": ["interpolate", ["linear"], ["to-number", ["get", "slot"], 0],
+      "text-offset": ["interpolate", ["linear"], ["to-number", ["coalesce", ["get", "name_slot"], ["get", "slot"]], 0],
         -1, ["literal", [-2.8, 0]], -0.5, ["literal", [-1.9, 0]], 0, ["literal", [0, 0]],
         0.5, ["literal", [1.9, 0]], 1, ["literal", [2.8, 0]]],
       "text-padding": 2,
@@ -2011,7 +2026,7 @@ async function main() {
         const {display_slot: slot} = feature.properties;
         return Number.isFinite(slot) ? {...feature, properties: {...feature.properties, slot}} : feature;
       });
-      lineFeatures = smoothServiceJoins(packed.map(spreadTownHallTunnels));
+      lineFeatures = smoothServiceJoins(packed.map(spreadTownHallTunnels).map(spaceWesternGold));
       break;
     }
   }
