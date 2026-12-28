@@ -8,6 +8,7 @@ const FLEET_NAMES = [
   ["working", "Working"],
   ["intercity", "Intercity"],
   ["regional", "Regional"],
+  ["freight", "Freight"],
   ["other", "Other working"],
   ["heritage", "Heritage"],
   ["unknown", "Unknown"],
@@ -18,6 +19,7 @@ const FLEET_GROUPS = {
   working: "Sydney Trains",
   intercity: "Intercity",
   regional: "Regional",
+  freight: "Freight",
   metro: "Metro",
   lightrail: "Light rail",
 };
@@ -575,6 +577,7 @@ function fleetOf(vehicle) {
   if (vehicle.group === "Metro") return "metro";
   if (vehicle.group === "Light rail") return "lightrail";
   if (vehicle.group === "Regional" || vehicle.line === "REG") return "regional";
+  if (isFreight(vehicle)) return "freight";
   const route = (vehicle.routeId || "").toUpperCase();
   if (route.startsWith("CTY") || route.startsWith("4T.T")) return "regional";
   if (isHeritage(vehicle)) return "heritage";
@@ -595,6 +598,16 @@ function isHeritage(vehicle) {
   if (!trip.startsWith("nontimetabled.")) return false;
   if (isLocomotiveOrPlant(vehicle)) return false;
   return (vehicle.headsign || "").trim().length > 0;
+}
+
+// Interstate (5BW7), NSW (9227), trip trains (T233) and coal (MC54).
+// Interstate numbers ending in 8 are passenger trains.
+const FREIGHT_RUN = /^(?:[1-7][A-Y]{2}[0-79]|[1-9]\d{3}|T\d{3}|(?:AR|BB|CA|CB|CC|CG|IH|LS|LG|MC|TM|TL|WW)\d{2})$/;
+
+function isFreight(vehicle) {
+  if (vehicle.train === "Freight" || vehicle.train === "Fast freight") return true;
+  const trip = (vehicle.tripId || "").toLowerCase();
+  return trip.startsWith("nontimetabled.") && FREIGHT_RUN.test(vehicle.run || "");
 }
 
 function isOtherWorking(vehicle) {
