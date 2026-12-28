@@ -23,4 +23,5 @@ jobs:
         with:
           context: .
           push: true
-          tags: ${{ github.ref_type == 'tag' && format('ghcr.io/{0}:{1}', github.repository, github.ref_name) || format('ghcr.io/{0}:latest', github.repository) }}
+          # Keep the existing published image name stable across repository renames.
+          tags: ${{ github.ref_type == 'tag' && format('ghcr.io/kavie87/rail-map:{0}', github.ref_name) || 'ghcr.io/kavie87/rail-map:latest' }}
