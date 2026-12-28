@@ -1011,16 +1011,21 @@ function smoothServiceJoins(features) {
   });
 }
 
+function strokeWidth(casing = 0) {
+  return ["interpolate", ["linear"], ["zoom"],
+    8, 1.6 + casing, 10, 2 + casing, 12, 3 + casing, 14, 4 + casing, 16, 5 + casing, 18, 6 + casing];
+}
+
 function offsetExpr() {
   // Centre-to-centre gap stays just wider than the stroke, at every zoom.
   return [
     "interpolate", ["linear"], ["zoom"],
     8, ["*", ["to-number", ["get", "slot"], 0], 1.8],
-    10, ["*", ["to-number", ["get", "slot"], 0], 2.2],
-    12, ["*", ["to-number", ["get", "slot"], 0], 2.8],
-    14, ["*", ["to-number", ["get", "slot"], 0], 3.6],
-    16, ["*", ["to-number", ["get", "slot"], 0], 4.4],
-    18, ["*", ["to-number", ["get", "slot"], 0], 5.2],
+    10, ["*", ["to-number", ["get", "slot"], 0], 2.3],
+    12, ["*", ["to-number", ["get", "slot"], 0], 3.4],
+    14, ["*", ["to-number", ["get", "slot"], 0], 4.4],
+    16, ["*", ["to-number", ["get", "slot"], 0], 5.5],
+    18, ["*", ["to-number", ["get", "slot"], 0], 6.6],
   ];
 }
 
@@ -1510,7 +1515,7 @@ function addLayers() {
     layout,
     paint: {
       "line-color": "#070b10",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.8, 12, 2.7, 16, 3.9, 18, 4.6],
+      "line-width": strokeWidth(0.4),
       "line-opacity": 0.8,
       "line-offset": offsetExpr(),
     },
@@ -1522,7 +1527,7 @@ function addLayers() {
     layout,
     paint: {
       "line-color": ["get", "color"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.6, 12, 2.4, 16, 3.4, 18, 4.0],
+      "line-width": strokeWidth(),
       "line-opacity": 1,
       "line-offset": offsetExpr(),
     },
@@ -1535,7 +1540,7 @@ function addLayers() {
     layout,
     paint: {
       "line-color": ["get", "color"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.6, 12, 2.4, 16, 3.4, 18, 4.0],
+      "line-width": strokeWidth(),
       "line-opacity": 1,
       "line-offset": offsetExpr(),
       "line-dasharray": [2, 1.6],
