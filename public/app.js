@@ -1056,6 +1056,13 @@ function serviceColour() {
     ...preferred.flatMap(({code, color}) => [hasService(code), color]), ["get", "color"]];
 }
 
+// A shared stroke takes the first name in the list that is switched on.
+function lineNameExpr() {
+  const codes = ORDER.filter((code) => state.lines.has(code));
+  if (!codes.length) return "";
+  return ["case", ...codes.flatMap((code) => [hasService(code), code]), ""];
+}
+
 function lineOpacity() {
   const groups = [...state.fleets].map((id) => FLEET_GROUPS[id]).filter(Boolean);
   if (groups.length) {
@@ -1409,6 +1416,12 @@ function applyMap() {
     map.setPaintProperty(id, "line-offset", offset);
     if (id !== "lines-casing") map.setPaintProperty(id, "line-color", serviceColour());
   }
+  if (map.getLayer("lines-name")) {
+    map.setFilter("lines-name", filter);
+    map.setLayoutProperty("lines-name", "text-field", lineNameExpr());
+    map.setPaintProperty("lines-name", "text-halo-color", serviceColour());
+    map.setPaintProperty("lines-name", "text-opacity", opacity);
+  }
   const data = trainCollection();
   if (map.getSource("trains")) map.getSource("trains").setData(data);
   const light = onLightMap();
@@ -1556,6 +1569,30 @@ function addLayers() {
     }
   }
 
+  map.addLayer({
+    id: "lines-name",
+    type: "symbol",
+    source: "lines",
+    minzoom: 11,
+    layout: {
+      "symbol-placement": "line",
+      "symbol-spacing": 320,
+      "text-field": lineNameExpr(),
+      "text-font": labelFont(),
+      "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 15, 13],
+      "text-rotation-alignment": "viewport",
+      // Lines side by side have their names in a row, not on top of each other.
+      "text-offset": ["interpolate", ["linear"], ["to-number", ["get", "slot"], 0],
+        -1, ["literal", [-2.8, 0]], -0.5, ["literal", [-1.9, 0]], 0, ["literal", [0, 0]],
+        0.5, ["literal", [1.9, 0]], 1, ["literal", [2.8, 0]]],
+      "text-padding": 2,
+    },
+    paint: {
+      "text-color": "#ffffff",
+      "text-halo-color": ["get", "color"],
+      "text-halo-width": 3,
+    },
+  });
   ensureTrainArrow();
   map.addLayer({
     id: "trains-dot",
