@@ -111,7 +111,7 @@ function ago(unixSeconds) {
 }
 
 function isStale(vehicle) {
-  if (!vehicle.timestamp) return false;
+  if (!vehicle.timestamp) return true;
   return Date.now() / 1000 - vehicle.timestamp > 30 * 60;
 }
 
