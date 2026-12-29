@@ -8,6 +8,7 @@ const FLEET_NAMES = [
   ["working", "Working"],
   ["intercity", "Intercity"],
   ["regional", "Regional"],
+  ["freight", "Freight"],
   ["other", "Other working"],
   ["heritage", "Heritage"],
   ["unknown", "Unknown"],
@@ -18,6 +19,7 @@ const FLEET_GROUPS = {
   working: "Sydney Trains",
   intercity: "Intercity",
   regional: "Regional",
+  freight: "Freight",
   metro: "Metro",
   lightrail: "Light rail",
 };
@@ -569,6 +571,7 @@ function slotFor(line, key) {
 }
 
 function fleetOf(vehicle) {
+  if (isMarkedFreight(vehicle)) return "freight";
   if (isCoach(vehicle)) return "other";
   if (isHeritage(vehicle)) return "heritage";
   if (vehicle.group === "Sydney Trains") return "working";
@@ -576,6 +579,7 @@ function fleetOf(vehicle) {
   if (vehicle.group === "Metro") return "metro";
   if (vehicle.group === "Light rail") return "lightrail";
   if (vehicle.group === "Regional" || vehicle.line === "REG") return "regional";
+  if (hasFreightRun(vehicle)) return "freight";
   const route = (vehicle.routeId || "").toUpperCase();
   if (route.startsWith("CTY") || route.startsWith("4T.T")) return "regional";
   if (isOtherWorking(vehicle)) return "other";
@@ -590,6 +594,22 @@ function isHeritage(vehicle) {
   const run = vehicle.run || "";
   if (/^\d[SLERDXZ]\d{2}$/.test(run)) return true;
   return vehicle.train === "Heritage" && !/^\d[A-Y]{2}8$/.test(run);
+}
+
+// Interstate (5BW7), NSW (9227), trip trains (T233) and coal (MC54).
+// Interstate numbers ending in 8 are passenger trains.
+const FREIGHT_RUN = /^(?:[1-7][A-Y]{2}[0-79]|[1-9]\d{3}|T\d{3}|(?:AR|BB|CA|CB|CC|CG|IH|LS|LG|MC|TM|TL|WW)\d{2})$/;
+
+function isMarkedFreight(vehicle) {
+  return !isCoach(vehicle) && (vehicle.train === "Freight" || vehicle.train === "Fast freight");
+}
+
+// Much freight has no set type. Its run number counts only then, so a track
+// machine or a light locomotive with a similar number stays out.
+function hasFreightRun(vehicle) {
+  if (vehicle.train && vehicle.train !== "Other") return false;
+  const trip = (vehicle.tripId || "").toLowerCase();
+  return trip.startsWith("nontimetabled.") && FREIGHT_RUN.test(vehicle.run || "");
 }
 
 function isOtherWorking(vehicle) {
