@@ -583,10 +583,13 @@ function fleetOf(vehicle) {
 }
 
 // Heritage trips are in the timetable, on intercity and out-of-service routes.
-// Only the run number sets them apart: operator, traction, then two digits,
-// such as 9S41 for steam or 5L21 for diesel.
+// The run number sets them apart: operator, traction, then two digits, such as
+// 9S41 for steam or 5L21 for diesel. Without one, the set type decides, except
+// for interstate passenger numbers: the Indian Pacific has the heritage letter.
 function isHeritage(vehicle) {
-  return /^\d[SLERDXZ]\d{2}$/.test(vehicle.run || "");
+  const run = vehicle.run || "";
+  if (/^\d[SLERDXZ]\d{2}$/.test(run)) return true;
+  return vehicle.train === "Heritage" && !/^\d[A-Y]{2}8$/.test(run);
 }
 
 function isOtherWorking(vehicle) {
