@@ -66,3 +66,9 @@ Open http://127.0.0.1:8787
 ## Help wanted
 
 I built this for myself and I would like people to collaborate on it. The line colours, the way shared tracks are drawn, and the split between heritage trains and other workings are all still rough. If you know the Sydney network, or you just want to make the map better, please open an issue or a pull request. Tell me what looks wrong and, if you can, what it should do instead.
+
+## Contributors
+
+Thank you to everyone who helps improve Sydney Rail Map.
+
+- [LeeS773-prog](https://github.com/LeeS773-prog) — heritage and freight train classification, stale train handling, map line labels and spacing, and frontend regression tests (PRs [#4](https://github.com/kavie87/Sydney-Train-Live-Map/pull/4), [#5](https://github.com/kavie87/Sydney-Train-Live-Map/pull/5), [#6](https://github.com/kavie87/Sydney-Train-Live-Map/pull/6), and [#7](https://github.com/kavie87/Sydney-Train-Live-Map/pull/7)).
