@@ -570,6 +570,7 @@ function slotFor(line, key) {
 
 function fleetOf(vehicle) {
   if (isCoach(vehicle)) return "other";
+  if (isHeritage(vehicle)) return "heritage";
   if (vehicle.group === "Sydney Trains") return "working";
   if (vehicle.group === "Intercity") return "intercity";
   if (vehicle.group === "Metro") return "metro";
@@ -577,24 +578,18 @@ function fleetOf(vehicle) {
   if (vehicle.group === "Regional" || vehicle.line === "REG") return "regional";
   const route = (vehicle.routeId || "").toUpperCase();
   if (route.startsWith("CTY") || route.startsWith("4T.T")) return "regional";
-  if (isHeritage(vehicle)) return "heritage";
   if (isOtherWorking(vehicle)) return "other";
   return "unknown";
 }
 
-function isLocomotiveOrPlant(vehicle) {
-  const route = (vehicle.routeId || "").toUpperCase();
-  const label = `${vehicle.label || ""} ${vehicle.consist || ""}`;
-  if (route.startsWith("RTTA")) return true;
-  if (/^(WOLL|PKLA|OTFD|GFCar)/i.test(vehicle.label || "")) return true;
-  return /loc/i.test(label);
-}
-
+// Heritage trips are in the timetable, on intercity and out-of-service routes.
+// The run number sets them apart: operator, traction, then two digits, such as
+// 9S41 for steam or 5L21 for diesel. Without one, the set type decides, except
+// for interstate passenger numbers: the Indian Pacific has the heritage letter.
 function isHeritage(vehicle) {
-  const trip = (vehicle.tripId || "").toLowerCase();
-  if (!trip.startsWith("nontimetabled.")) return false;
-  if (isLocomotiveOrPlant(vehicle)) return false;
-  return (vehicle.headsign || "").trim().length > 0;
+  const run = vehicle.run || "";
+  if (/^\d[SLERDXZ]\d{2}$/.test(run)) return true;
+  return vehicle.train === "Heritage" && !/^\d[A-Y]{2}8$/.test(run);
 }
 
 function isOtherWorking(vehicle) {
