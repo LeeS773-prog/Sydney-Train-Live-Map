@@ -1197,6 +1197,43 @@ function applyDirection(vehicles) {
   }
 }
 
+const TRACK_REACH = 30;
+const tracksByLine = new Map();
+
+// A train can be on a platform or running track beside the one that is drawn.
+// Within this many metres, put its marker on its own line. The details, the
+// direction and the trip lookup keep the reported position.
+function markerPlace(vehicle) {
+  const {lon, lat, line} = vehicle;
+  if (!tracksByLine.has(line)) {
+    tracksByLine.set(line, lineFeatures
+      .filter(({properties: p}) => (p.service_ids || [p.line]).includes(line))
+      .flatMap(({geometry: g}) => (g.type === "MultiLineString" ? g.coordinates : [g.coordinates])));
+  }
+  let nearest = TRACK_REACH ** 2;
+  let place = [lon, lat];
+  for (const points of tracksByLine.get(line)) {
+    for (let i = 1; i < points.length; i++) {
+      // Metres from the start of this stretch, to its end and to the train.
+      const start = points[i - 1];
+      const endX = (points[i][0] - start[0]) * 93000;
+      const endY = (points[i][1] - start[1]) * 111320;
+      const trainX = (lon - start[0]) * 93000;
+      const trainY = (lat - start[1]) * 111320;
+      const along = (trainX * endX + trainY * endY) / (endX * endX + endY * endY || 1);
+      const share = Math.max(0, Math.min(1, along));
+      const gapX = trainX - endX * share;
+      const gapY = trainY - endY * share;
+      const gap = gapX * gapX + gapY * gapY;
+      if (gap < nearest) {
+        nearest = gap;
+        place = [lon - gapX / 93000, lat - gapY / 111320];
+      }
+    }
+  }
+  return place;
+}
+
 function trainCollection() {
   return {
     type: "FeatureCollection",
@@ -1216,7 +1253,7 @@ function trainCollection() {
         timestamp: vehicle.timestamp || 0,
         stale: isStale(vehicle) ? 1 : 0,
       },
-      geometry: { type: "Point", coordinates: [vehicle.lon, vehicle.lat] },
+      geometry: { type: "Point", coordinates: vehicle.place },
     })),
   };
 }
@@ -1788,7 +1825,7 @@ function focusTrain(vehicle) {
   showDetail(vehicle);
   applyMap();
   if (!mapReady) return;
-  map.flyTo({ center: [vehicle.lon, vehicle.lat], zoom: Math.max(map.getZoom(), 13), duration: 700 });
+  map.flyTo({ center: vehicle.place, zoom: Math.max(map.getZoom(), 13), duration: 700 });
 }
 
 async function poll() {
@@ -1798,6 +1835,7 @@ async function poll() {
     state.hasKey = !!payload.hasKey;
     state.vehicles = (payload.vehicles || []).filter((vehicle) => !isCoach(vehicle));
     applyDirection(state.vehicles);
+    for (const vehicle of state.vehicles) vehicle.place = markerPlace(vehicle);
     state.message = payload.message || "";
     state.feedErrors = payload.feedErrors || [];
     state.fetchedAt = payload.fetchedAt;
