@@ -1258,6 +1258,8 @@ function trainCollection() {
         timestamp: vehicle.timestamp || 0,
         stale: isStale(vehicle) ? 1 : 0,
       },
+      // Preserve reported coordinates, including off-service tracks in yards.
+      // A passenger route shape is not evidence of an individual physical track.
       geometry: { type: "Point", coordinates: [vehicle.lon, vehicle.lat] },
     })),
   };
@@ -1495,26 +1497,38 @@ function overlayLabelId() {
   return layers[index]?.id;
 }
 
-function hideBasemapRail() {
-  // Keep yards, sidings and uncovered track visible, without a second black railway.
-  for (const layer of map.getStyle().layers || []) {
-    if (layer.type !== "line" || !/rail/.test(layer.id)) continue;
-    if (layer.id.endsWith("_rail_hatching")) {
-      map.setLayoutProperty(layer.id, "visibility", "none");
-      continue;
-    }
-    try {
-      map.setPaintProperty(layer.id, "line-color", "#94a3b8");
-      map.setPaintProperty(layer.id, "line-opacity", 0.35);
-    } catch (error) {
-      map.setLayoutProperty(layer.id, "visibility", "none");
-    }
+function stylePhysicalRail(layer, dark) {
+  // Only restyle the existing OpenFreeMap transportation layers. Their
+  // geometry and filters describe mapped infrastructure, not service routes.
+  if (layer.type !== "line" || layer.source !== "openmaptiles" ||
+      layer["source-layer"] !== "transportation" || !/rail/.test(layer.id)) return layer;
+
+  // These are duplicate hatching/dash strokes over the same track geometry.
+  if (layer.id.endsWith("_rail_hatching") || layer.id.endsWith("_dashline")) {
+    return {...layer, layout: {...layer.layout, visibility: "none"}};
   }
+
+  const siding = ["railway_service", "railway_minor"].includes(layer.id);
+  const tunnel = layer.id.startsWith("tunnel_");
+  return {
+    ...layer,
+    // Pale and Dark otherwise hide sidings until z16. This only exposes
+    // existing tile features; the source still determines data availability.
+    ...(siding ? {minzoom: Math.min(layer.minzoom ?? 14, 14)} : {}),
+    paint: {
+      ...layer.paint,
+      "line-color": dark ? "#a1a1aa" : "#64748b",
+      "line-width": ["interpolate", ["linear"], ["zoom"],
+        11, 0.3, 13, 0.8, 15, 1.5, 17, 2, 20, 2.6],
+      "line-opacity": ["interpolate", ["linear"], ["zoom"],
+        11, 0.18, 13, 0.50, 15, 0.85, 17, 0.95],
+      ...(tunnel ? {"line-dasharray": [2, 2]} : {}),
+    },
+  };
 }
 
 function addLayers() {
   if (map.getSource("lines")) return;
-  hideBasemapRail();
   const before = overlayLabelId();
   if (infrastructure.length) {
     map.addSource("infrastructure", {
@@ -1812,7 +1826,9 @@ function prepareBasemap(_previous, style) {
   // OpenFreeMap tiles can omit numeric fields used by its style expressions.
   const layers = style.layers.map((layer) => {
     const filter = guardNumericComparisons(layer.filter);
-    const updated = filter === layer.filter ? layer : {...layer, filter};
+    const updated = stylePhysicalRail(
+      filter === layer.filter ? layer : {...layer, filter}, state.basemap === "dark",
+    );
     if (layer.type !== "fill-extrusion") return updated;
     const paint = {...layer.paint};
     for (const key of ["fill-extrusion-base", "fill-extrusion-height"]) {

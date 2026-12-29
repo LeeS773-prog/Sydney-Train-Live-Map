@@ -63,6 +63,10 @@ python server.py
 
 Open http://127.0.0.1:8787
 
+## Map geometry and train positions
+
+Coloured service routes describe the network's scheduled routes; they are not individual track centre lines. Grey railway infrastructure comes from the existing OpenFreeMap/OpenStreetMap railway layers, including mapped sidings and yards where available. Train markers and the reported position in the details use the feed coordinates without moving the train to its nearest passenger route. Tile coverage, generalisation and GPS accuracy can limit individual-track identification.
+
 ## Help wanted
 
 I built this for myself and I would like people to collaborate on it. The line colours, the way shared tracks are drawn, and the split between heritage trains and other workings are all still rough. If you know the Sydney network, or you just want to make the map better, please open an issue or a pull request. Tell me what looks wrong and, if you can, what it should do instead.
