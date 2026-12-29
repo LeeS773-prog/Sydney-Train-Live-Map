@@ -571,13 +571,14 @@ function slotFor(line, key) {
 }
 
 function fleetOf(vehicle) {
+  if (isMarkedFreight(vehicle)) return "freight";
   if (isCoach(vehicle)) return "other";
   if (vehicle.group === "Sydney Trains") return "working";
   if (vehicle.group === "Intercity") return "intercity";
   if (vehicle.group === "Metro") return "metro";
   if (vehicle.group === "Light rail") return "lightrail";
   if (vehicle.group === "Regional" || vehicle.line === "REG") return "regional";
-  if (isFreight(vehicle)) return "freight";
+  if (hasFreightRun(vehicle)) return "freight";
   const route = (vehicle.routeId || "").toUpperCase();
   if (route.startsWith("CTY") || route.startsWith("4T.T")) return "regional";
   if (isHeritage(vehicle)) return "heritage";
@@ -604,8 +605,14 @@ function isHeritage(vehicle) {
 // Interstate numbers ending in 8 are passenger trains.
 const FREIGHT_RUN = /^(?:[1-7][A-Y]{2}[0-79]|[1-9]\d{3}|T\d{3}|(?:AR|BB|CA|CB|CC|CG|IH|LS|LG|MC|TM|TL|WW)\d{2})$/;
 
-function isFreight(vehicle) {
-  if (vehicle.train === "Freight" || vehicle.train === "Fast freight") return true;
+function isMarkedFreight(vehicle) {
+  return !isCoach(vehicle) && (vehicle.train === "Freight" || vehicle.train === "Fast freight");
+}
+
+// Much freight has no set type. Its run number counts only then, so a track
+// machine or a light locomotive with a similar number stays out.
+function hasFreightRun(vehicle) {
+  if (vehicle.train && vehicle.train !== "Other") return false;
   const trip = (vehicle.tripId || "").toLowerCase();
   return trip.startsWith("nontimetabled.") && FREIGHT_RUN.test(vehicle.run || "");
 }
