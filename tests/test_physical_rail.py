@@ -61,7 +61,7 @@ class PhysicalRailTests(unittest.TestCase):
         self.assertEqual(result[2]["paint"]["line-dasharray"], [2, 2])
         self.assertEqual(result[-1]["layout"]["visibility"], "none")
 
-    def test_pale_and_dark_yards_are_visible_two_zoom_levels_earlier(self):
+    def test_pale_and_dark_rail_is_visible_at_lower_zoom(self):
         for theme, id, colour in (
             ("light", "railway_service", "#64748b"), ("dark", "railway_minor", "#a1a1aa")
         ):
@@ -70,10 +70,10 @@ class PhysicalRailTests(unittest.TestCase):
                     rail(id, True, minzoom=16), rail(id + "_dashline", True, minzoom=16),
                     rail("railway", minzoom=13),
                 ])
-                self.assertEqual(a["minzoom"], 14)
+                self.assertEqual(a["minzoom"], 12)
                 self.assertEqual(a["paint"]["line-color"], colour)
                 self.assertEqual(b["layout"]["visibility"], "none")
-                self.assertEqual(main["minzoom"], 13)
+                self.assertEqual(main["minzoom"], 11)
 
     def test_unrelated_layers_and_hidden_tracks_are_not_repurposed(self):
         layers = [

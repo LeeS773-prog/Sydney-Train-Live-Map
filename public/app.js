@@ -1509,27 +1509,70 @@ function stylePhysicalRail(layer, dark) {
   }
 
   const siding = ["railway_service", "railway_minor"].includes(layer.id);
+  const mainRail = layer.id === "railway";
   const tunnel = layer.id.startsWith("tunnel_");
   return {
     ...layer,
-    // Pale and Dark otherwise hide sidings until z16. This only exposes
-    // existing tile features; the source still determines data availability.
-    ...(siding ? {minzoom: Math.min(layer.minzoom ?? 14, 14)} : {}),
+    // Expose existing rail features earlier where the vector tiles contain them.
+    // The separate surveyed yard layer covers Rossmore even when tiles omit rail.
+    ...(siding ? {minzoom: Math.min(layer.minzoom ?? 12, 12)} : {}),
+    ...(mainRail ? {minzoom: Math.min(layer.minzoom ?? 11, 11)} : {}),
     paint: {
       ...layer.paint,
       "line-color": dark ? "#a1a1aa" : "#64748b",
       "line-width": ["interpolate", ["linear"], ["zoom"],
-        11, 0.3, 13, 0.8, 15, 1.5, 17, 2, 20, 2.6],
+        9, 0.35, 11, 0.8, 13, 1.1, 15, 1.5, 17, 2, 20, 2.6],
       "line-opacity": ["interpolate", ["linear"], ["zoom"],
-        11, 0.18, 13, 0.50, 15, 0.85, 17, 0.95],
+        9, 0.25, 11, 0.60, 13, 0.75, 15, 0.85, 17, 0.95],
       ...(tunnel ? {"line-dasharray": [2, 2]} : {}),
     },
   };
 }
 
+// Static, source-derived railway geometry. This is not a service-route
+// extension, and it must not be used to snap or move a reported train.
+const YARD_DATASETS = [
+  {id: "rossmore", url: "/infrastructure/rossmore.geojson"},
+];
+
+function yardRailPaint(dark) {
+  return {
+    "line-color": dark ? "#a1a1aa" : "#64748b",
+    "line-width": ["interpolate", ["linear"], ["zoom"],
+      8, 1.0, 10, 1.5, 13, 1.7, 15, 1.9, 17, 1.9],
+    // At overview scales adjacent rails naturally converge visually. Fade
+    // to the detailed native basemap at close range to avoid double strokes.
+    "line-opacity": ["interpolate", ["linear"], ["zoom"],
+      8, 0.35, 9, 0.80, 14, 0.90, 15, 0.90, 17, 0],
+  };
+}
+
+function addYardInfrastructure(before) {
+  for (const yard of YARD_DATASETS) {
+    const id = "yard-" + yard.id;
+    map.addSource(id, {
+      type: "geojson",
+      data: yard.url,
+      attribution: "© DCS Spatial Services, extracted 29 December 2026",
+      // A lower tolerance preserves the source-derived connecting geometry.
+      tolerance: 0.125,
+    });
+    map.addLayer({
+      id,
+      type: "line",
+      source: id,
+      minzoom: 8,
+      maxzoom: 17,
+      layout: {"line-cap": "round", "line-join": "round"},
+      paint: yardRailPaint(state.basemap === "dark"),
+    }, before);
+  }
+}
+
 function addLayers() {
   if (map.getSource("lines")) return;
   const before = overlayLabelId();
+  addYardInfrastructure(before);
   if (infrastructure.length) {
     map.addSource("infrastructure", {
       type: "geojson",

@@ -34,6 +34,8 @@ def main():
         assert json.loads(get("/lines.geojson"))["features"]
         overlay = json.loads(get("/service-corridors.geojson"))["features"]
         assert any(f["properties"].get("service_ids") == ["T9", "CCN"] for f in overlay)
+        yard = json.loads(get("/infrastructure/rossmore.geojson"))["features"]
+        assert len(yard) == 56
         assert json.loads(get("/api/vehicles"))["vehicles"] == []
         print("Packaged map smoke test passed")
     finally:

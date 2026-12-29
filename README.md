@@ -67,6 +67,10 @@ Open http://127.0.0.1:8787
 
 Coloured service routes describe the network's scheduled routes; they are not individual track centre lines. Grey railway infrastructure comes from the existing OpenFreeMap/OpenStreetMap railway layers, including mapped sidings and yards where available. Train markers and the reported position in the details use the feed coordinates without moving the train to its nearest passenger route. Tile coverage, generalisation and GPS accuracy can limit individual-track identification.
 
+Rossmore / Leppington also uses a separate, locally bundled railway infrastructure layer, visible from zoom 8 to 17 regardless of whether the basemap includes siding geometry. It is not a T2/T5 extension and does not alter any train position. At close zoom the native basemap takes over. The additional layer currently covers the Rossmore approach and yard, not every Sydney stabling location. Other mapped rail features are also styled earlier in the three basemaps when the underlying tiles supply them.
+
+The Rossmore layer is a GeoJSON extract from the [NSW Transport Theme – Railway (GDA2020) service](https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Transport_Theme_multiCRS/FeatureServer/7). © State of New South Wales (DCS Spatial Services), extracted 29 December 2026. It preserves the returned 56 features, IDs, fields and coordinates. Source query and attribution are recorded in [the infrastructure source notes](public/infrastructure/SOURCES.md).
+
 ## Help wanted
 
 I built this for myself and I would like people to collaborate on it. The line colours, the way shared tracks are drawn, and the split between heritage trains and other workings are all still rough. If you know the Sydney network, or you just want to make the map better, please open an issue or a pull request. Tell me what looks wrong and, if you can, what it should do instead.
